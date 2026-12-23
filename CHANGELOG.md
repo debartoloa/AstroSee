@@ -4,6 +4,17 @@ Tutte le modifiche rilevanti a **AstroSee** sono documentate in questo file seco
 
 ---
 
+## [1.1.0] - 2026-12-23
+
+### Added
+- **Modulo Fasi Lunari ed Effemeridi 100% Offline (`js/moon.js`):** Calcolo astronomico client-side puro (senza API esterne) di percentuale di illuminazione, età del ciclo sinodico (~29.53 giorni), nome della fase, conto alla rovescia alla prossima Luna Nuova e orari locali di sorgere/tramonto (inclusa gestione casi estremi senza sorgere/tramonto).
+- **Card Lunare Glassmorphism:** Nuova card con icona SVG dinamica della fase reale, sorgere/tramonto della Luna, stato del buio astronomico e badge semantico dinamico.
+- **Flag Dinamico "Sensibile alla Luna":** Switch touch-friendly persistente in `localStorage` (`js/storage.js`) per penalizzare il punteggio orario in proporzione all'illuminazione quando la Luna è sopra l'orizzonte (o ignorarla in modalità Pianeti/Luna).
+- **AI Observing Advisor Moon-Aware:** L'Advisor segnala automaticamente eventuali finestre di buio dopo il tramonto lunare (o prima del sorgere) e suggerisce di disattivare il flag lunare quando il seeing è ottimo con Luna luminosa in cielo.
+
+### Changed
+- **Service Worker (`sw.js`):** Aggiornato a `astrosee-static-v8` con pre-caching di `/js/moon.js` e `css/style.css?v=8`.
+
 ## [1.0.1] - 2026-11-14
 
 ### Changed

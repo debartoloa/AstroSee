@@ -7,7 +7,8 @@
 const STORAGE_KEYS = {
   LAST_LOCATION: 'astrosee_last_location_v1',
   LAST_FORECAST: 'astrosee_last_forecast_v1',
-  RED_NIGHT_MODE: 'astrosee_red_night_v1'
+  RED_NIGHT_MODE: 'astrosee_red_night_v1',
+  MOON_SENSITIVE: 'astrosee_moon_sensitive_v1'
 };
 
 export function saveLocation(lat, lon, name) {
@@ -69,5 +70,21 @@ export function loadRedNightMode() {
     return localStorage.getItem(STORAGE_KEYS.RED_NIGHT_MODE) === '1';
   } catch (_) {
     return false;
+  }
+}
+
+export function saveMoonSensitive(enabled) {
+  try {
+    localStorage.setItem(STORAGE_KEYS.MOON_SENSITIVE, enabled ? '1' : '0');
+  } catch (_) {}
+}
+
+export function loadMoonSensitive() {
+  try {
+    const val = localStorage.getItem(STORAGE_KEYS.MOON_SENSITIVE);
+    // Default to true (Deep-Sky mode) if not set yet
+    return val === null ? true : val === '1';
+  } catch (_) {
+    return true;
   }
 }

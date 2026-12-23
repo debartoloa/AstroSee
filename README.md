@@ -36,13 +36,17 @@ L'interfaccia adotta un design **Deep Space Glassmorphism** nativamente scuro pe
 * **Slider Orizzonte Continuo:** Regolazione granulare da `+6h` a `+72h` a step di 3 ore.
 * **Filtro "Solo Fasce Notturne":** Esclude automaticamente le ore diurne per concentrare l'analisi e i grafici sulle sole ore crepuscolari e notturne.
 
-### 🤖 3. AI Observing Advisor
-Un motore di sintesi intelligente analizza i blocchi previsionali nell'intervallo selezionato ed elabora:
-* **La Finestra Osservativa Migliore:** Individua i blocchi contigui con il miglior compromesso tra assenza di nubi, seeing laminare e trasparenza.
-* **Target Astronomici Consigliati:** Suggerisce automaticamente cosa osservare/fotografare in base al rapporto tra Seeing e Trasparenza (es. *Alta Risoluzione Planetaria e Stelle Doppie* con seeing in classe 1–2, oppure *Deep-Sky a Banda Larga / Filtri H-Alpha* con trasparenza cristallina).
-* **Avvisi e Criticità Atmosferiche:** Segnala raffiche di vento al suolo (rischio micro-vibrazioni sulla montatura), passaggi di velature, instabilità convettiva (*Lifted Index* negativo) e rischio di condensa/appannamento delle ottiche quando l'umidità relativa supera l'80%.
+### 🌙 3. Fasi Lunari ed Effemeridi (100% Offline)
+* **Calcolo Client-Side Puro (`js/moon.js`):** Percentuale di illuminazione (0%–100%), età del ciclo sinodico (~29.53 giorni), nome della fase con grafica SVG dinamica, conto alla rovescia alla prossima Luna Nuova e orari locali di sorgere e tramonto della Luna.
+* **Flag Dinamico "Sensibile alla Luna":** Toggle persistente in `localStorage` per penalizzare il punteggio orario in base alla luce lunare quando la Luna è sopra l'orizzonte (ideale per Deep-Sky), oppure ignorarla completamente (ideale per Luna e Pianeti).
 
-### 📊 4. Telemetria, Semafori e Grafico Interattivo
+### 🤖 4. AI Observing Advisor
+Un motore di sintesi intelligente analizza i blocchi previsionali nell'intervallo selezionato ed elabora:
+* **La Finestra Osservativa Migliore:** Individua i blocchi contigui con il miglior compromesso tra assenza di nubi, seeing laminare, buio lunare e trasparenza.
+* **Target Astronomici Consigliati:** Suggerisce automaticamente cosa osservare/fotografare in base a Seeing, Trasparenza, Bortle e presenza della Luna.
+* **Avvisi e Criticità:** Segnala tramonto/sorgere della Luna durante la notte, raffiche di vento al suolo, velature, instabilità convettiva e rischio condensa (>80% UR).
+
+### 📊 5. Telemetria, Semafori e Grafico Interattivo
 * **Indice di Qualità Osservativa (0–100):** Algoritmo composito che pesa copertura nuvolosa, seeing, trasparenza, vento e stabilità termodinamica, restituendo un badge semaforico immediato (**Verde = Ottimo**, **Giallo = Discreto**, **Rosso = Critico**).
 * **Curva di Qualità Interattiva:** Grafico a barre colorate cliccabili per scorrere istantaneamente alla card di dettaglio dello slot orario desiderato.
 
@@ -84,7 +88,8 @@ AstroSee/
 ├── js/
 │   ├── app.js          # Logica principale e inizializzazione UI
 │   ├── api.js          # Chiamate fetch / gestione dati esterni (7Timer!, Open-Meteo, Nominatim)
-│   └── storage.js      # Gestione LocalStorage (cache offline, posizione, tema)
+│   ├── moon.js         # Motore effemeridi lunari offline (fasi, sorgere/tramonto, penalità buio)
+│   └── storage.js      # Gestione LocalStorage (cache offline, posizione, tema, flag luna)
 ├── assets/
 │   ├── icons/
 │   │   └── icon.svg    # Icona vettoriale PWA

@@ -18,8 +18,20 @@ import {
   saveForecast,
   loadForecast,
   saveRedNightMode,
-  loadRedNightMode
+  loadRedNightMode,
+  saveMoonSensitive,
+  loadMoonSensitive
 } from './storage.js';
+
+import {
+  getMoonPosition,
+  getMoonIllumination,
+  getNextNewMoon,
+  getMoonTimes,
+  getUpcomingMoonEvents,
+  computeLunarPenalty,
+  renderMoonPhaseSvg
+} from './moon.js';
 
 /* ==========================================================================
    1. 7TIMER! ASTRO PRODUCT DECODERS & LOOKUP TABLES
@@ -99,7 +111,7 @@ const SEVEN_TIMER_DECODERS = {
    2. ASTRO QUALITY SCORE & AI OBSERVING ADVISOR ENGINE
    ========================================================================== */
 
-function computeAstroScore(slot) {
+function computeAstroScore(slot, moonData = null) {
   const cloudPts = Math.max(0, 38 - (slot.cloudcover - 1) * 4.75);
   const seeingPts = Math.max(0, 28 - (slot.seeing - 1) * 4.0);
   const transPts = Math.max(0, 18 - (slot.transparency - 1) * 2.55);
@@ -114,6 +126,10 @@ function computeAstroScore(slot) {
   else if (slot.cloudcover === 6) raw = Math.min(raw, 45);
   if (slot.prec_type && slot.prec_type !== 'none') raw = Math.min(raw, 15);
 
+  const appliedMoonPenalty =
+    APP_STATE.moonSensitive && moonData && moonData.isAboveHorizon ? moonData.penalty : 0;
+  raw -= appliedMoonPenalty;
+
   const score = Math.max(5, Math.min(100, raw));
   let semaphore = 'bad';
   let statusText = 'Sconsigliato';
@@ -126,7 +142,7 @@ function computeAstroScore(slot) {
     statusText = 'Discreto';
   }
 
-  return { score, semaphore, statusText };
+  return { score, semaphore, statusText, moonPenalty: appliedMoonPenalty };
 }
 
 function parseSevenTimerInit(initStr) {
@@ -175,25 +191,62 @@ function buildAIObservingAdvisor(slots, locationName) {
   let headline = '';
   let narrative = '';
 
+  const illumNow = getMoonIllumination(bestSlot.date);
+  const windowStart = slots[0].date;
+  const windowEnd = new Date(slots[slots.length - 1].date.getTime() + 3 * 3600 * 1000);
+  const moonEvents = getUpcomingMoonEvents(
+    windowStart,
+    APP_STATE.lat,
+    APP_STATE.lon,
+    Math.max(12, Math.min(36, Math.round((windowEnd - windowStart) / 3600000)))
+  );
+
+  const setInWindow =
+    moonEvents.nextSet && moonEvents.nextSet >= windowStart && moonEvents.nextSet <= windowEnd
+      ? moonEvents.nextSet
+      : null;
+  const riseInWindow =
+    moonEvents.nextRise && moonEvents.nextRise >= windowStart && moonEvents.nextRise <= windowEnd
+      ? moonEvents.nextRise
+      : null;
+
+  let lunarNarrativeNote = '';
+  if (APP_STATE.moonSensitive) {
+    if (setInWindow && illumNow.illuminationPct >= 25 && !bestSlot.moon?.isAboveHorizon) {
+      lunarNarrativeNote = ` Dalle <strong>${formatHour(setInWindow)}</strong> la Luna (${illumNow.illuminationPct}%) tramonta: si apre la finestra migliore per il deep-sky con seeing stabile.`;
+    } else if (riseInWindow && illumNow.illuminationPct >= 25) {
+      lunarNarrativeNote = ` La Luna (${illumNow.illuminationPct}%) sorge alle <strong>${formatHour(riseInWindow)}</strong>: approfitta delle ore di buio precedenti per oggetti deboli.`;
+    } else if (bestSlot.moon?.isAboveHorizon && bestSlot.moon.illuminationPct >= 50) {
+      lunarNarrativeNote = ` La Luna illuminata al <strong>${bestSlot.moon.illuminationPct}%</strong> è sopra l'orizzonte: l'indice sconta la luce lunare sul fondo cielo.`;
+    }
+  } else {
+    lunarNarrativeNote = ' Luce lunare ignorata (modalità ideale per Luna e Pianeti).';
+  }
+
   if (bestSlot.quality.score >= 70) {
     headline = `Finestra ottimale ${dayLabel} dalle ${startHourStr} alle ${endHourStr}`;
-    narrative = `Su <strong>${escapeHtml(locationName)}</strong> la finestra migliore va dalle <strong>${startHourStr} alle ${endHourStr}</strong> (${dayLabel}), con seeing stabile in <strong>classe ${bestSlot.seeing} (${seeInfo.arcsec})</strong>, copertura nuvolosa <strong>${cloudInfo.short}</strong> e trasparenza <strong>${transInfo.label.toLowerCase()}</strong>. Condizioni ideali per sessioni ad alta risoluzione e astrofotografia.`;
+    narrative = `Su <strong>${escapeHtml(locationName)}</strong> la finestra migliore va dalle <strong>${startHourStr} alle ${endHourStr}</strong> (${dayLabel}), con seeing stabile in <strong>classe ${bestSlot.seeing} (${seeInfo.arcsec})</strong>, copertura nuvolosa <strong>${cloudInfo.short}</strong> e trasparenza <strong>${transInfo.label.toLowerCase()}</strong>.${lunarNarrativeNote}`;
   } else if (bestSlot.quality.score >= 42) {
     headline = `Finestra discreta ${dayLabel} tra le ${startHourStr} e le ${endHourStr}`;
-    narrative = `Condizioni osservative moderate: lo slot più favorevole si colloca dalle <strong>${startHourStr} alle ${endHourStr}</strong> (${dayLabel}) con seeing in <strong>classe ${bestSlot.seeing} (${seeInfo.arcsec})</strong> e nuvolosità <strong>${cloudInfo.short}</strong>. Consigli pose brevi o osservazione visuale a medi ingrandimenti.`;
+    narrative = `Condizioni osservative moderate: lo slot più favorevole si colloca dalle <strong>${startHourStr} alle ${endHourStr}</strong> (${dayLabel}) con seeing in <strong>classe ${bestSlot.seeing} (${seeInfo.arcsec})</strong> e nuvolosità <strong>${cloudInfo.short}</strong>.${lunarNarrativeNote}`;
   } else {
     headline = `Condizioni critiche nell'intervallo selezionato (Max ${bestSlot.quality.score}/100)`;
-    narrative = `Il modello 7Timer! indica condizioni avverse nell'intervallo scelto. Il momento meno penalizzato è intorno alle <strong>${startHourStr} (${dayLabel})</strong>, ma con copertura nuvolosa <strong>${cloudInfo.label}</strong> e seeing in <strong>classe ${bestSlot.seeing}</strong>. Si suggerisce di posticipare la sessione.`;
+    narrative = `Il modello 7Timer! indica condizioni avverse nell'intervallo scelto. Il momento meno penalizzato è intorno alle <strong>${startHourStr} (${dayLabel})</strong>, ma con copertura nuvolosa <strong>${cloudInfo.label}</strong> e seeing in <strong>classe ${bestSlot.seeing}</strong>.${lunarNarrativeNote}`;
   }
 
   const targets = [];
   const bortle = APP_STATE.bortleInfo?.bortleClass;
+  const brightMoonActive =
+    APP_STATE.moonSensitive && bestSlot.moon?.isAboveHorizon && bestSlot.moon.illuminationPct >= 50;
+
   if (bestSlot.cloudcover <= 3) {
     if (bestSlot.seeing <= 2) {
       targets.push('🪐 Alta Risoluzione Planetaria & Lunare');
       targets.push('🌟 Stelle Doppie Strette (<1")');
+    } else if (!APP_STATE.moonSensitive && illumNow.illuminationPct >= 20) {
+      targets.push('🌕 Osservazione Lunare & Crateri');
     }
-    if (bortle && bortle >= 7) {
+    if ((bortle && bortle >= 7) || brightMoonActive) {
       targets.push('🔴 Deep-Sky con Filtri Banda Stretta (H-Alpha / Dual-Band)');
     } else if (bestSlot.transparency <= 2 && (!bortle || bortle <= 5)) {
       targets.push('🌌 Deep-Sky & Galassie Deboli (Banda Larga)');
@@ -213,6 +266,21 @@ function buildAIObservingAdvisor(slots, locationName) {
   const unstableSlots = slots.filter((s) => s.lifted_index <= -1);
   const badSeeingSlots = slots.filter((s) => s.seeing >= 5);
   const humidSlots = slots.filter((s) => typeof s.rh2m === 'number' && s.rh2m >= 80);
+
+  if (APP_STATE.moonSensitive) {
+    const goodSeeingWithBrightMoon = candidatePool.find(
+      (s) => s.seeing <= 3 && s.cloudcover <= 3 && s.moon?.isAboveHorizon && s.moon.illuminationPct >= 50
+    );
+    if (goodSeeingWithBrightMoon) {
+      warnings.push(
+        `🌕 Seeing ottimo (cl. ${goodSeeingWithBrightMoon.seeing}) ma Luna al ${goodSeeingWithBrightMoon.moon.illuminationPct}% sopra l'orizzonte: disattiva il flag «Sensibile alla Luna» per dedicarti a Luna e Pianeti.`
+      );
+    } else if (setInWindow && illumNow.illuminationPct >= 25) {
+      warnings.push(
+        `🌑 Dalle ${formatHour(setInWindow)} la Luna tramonta: finestra ideale per riprese deep-sky senza chiarore lunare.`
+      );
+    }
+  }
 
   if (windySlots.length > 0) {
     const firstWind = windySlots[0];
@@ -270,6 +338,7 @@ const APP_STATE = {
   horizonHours: 24,
   filterMode: 'hours',
   nightOnly: false,
+  moonSensitive: true,
   raw7TimerData: null,
   processedSlots: [],
   map: null,
@@ -285,6 +354,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initLeafletMap();
   bindUIEvents();
   updateConnectionBadge();
+  updateLunarCard();
   updateBortleEstimate(APP_STATE.lat, APP_STATE.lon);
   loadAstroForecast(APP_STATE.lat, APP_STATE.lon, APP_STATE.locationName);
 });
@@ -324,6 +394,9 @@ function restoreSavedPreferences() {
     document.body.classList.add('red-night-mode');
     document.getElementById('btn-night-vision')?.classList.add('active-red');
   }
+  APP_STATE.moonSensitive = loadMoonSensitive();
+  const moonToggle = document.getElementById('toggle-moon-sensitive');
+  if (moonToggle) moonToggle.checked = APP_STATE.moonSensitive;
 }
 
 /* ==========================================================================
@@ -397,8 +470,66 @@ function selectCoordinates(lat, lon, name, panMap = true) {
   }
 
   saveLocation(clampedLat, clampedLon, APP_STATE.locationName);
+  updateLunarCard();
   updateBortleEstimate(clampedLat, clampedLon);
   loadAstroForecast(clampedLat, clampedLon, APP_STATE.locationName);
+}
+
+function updateLunarCard() {
+  const now = new Date();
+  const illum = getMoonIllumination(now);
+  const pos = getMoonPosition(now, APP_STATE.lat, APP_STATE.lon);
+  const times = getMoonTimes(now, APP_STATE.lat, APP_STATE.lon);
+  const nextNew = getNextNewMoon(now);
+
+  const visualEl = document.getElementById('moon-phase-visual');
+  const nameEl = document.getElementById('moon-phase-name');
+  const pctEl = document.getElementById('moon-illum-pct');
+  const ageEl = document.getElementById('moon-age-days');
+  const nextNewEl = document.getElementById('moon-next-new');
+  const riseEl = document.getElementById('moon-rise-time');
+  const setEl = document.getElementById('moon-set-time');
+  const badgeEl = document.getElementById('moon-impact-badge');
+
+  if (visualEl) visualEl.innerHTML = renderMoonPhaseSvg(illum.phase, illum.illuminationPct);
+  if (nameEl) nameEl.textContent = illum.phaseName;
+  if (pctEl) pctEl.textContent = `${illum.illuminationPct}%`;
+  if (ageEl) ageEl.textContent = `Età ciclo: ${illum.ageDays} / 29.5 gg`;
+
+  if (nextNewEl) {
+    const newDateStr = nextNew.date.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+    nextNewEl.textContent = `Prossima Luna Nuova: ${newDateStr} (tra ${nextNew.daysWhole} gg)`;
+  }
+
+  if (riseEl) {
+    if (times.alwaysUp) riseEl.textContent = 'Sempre alta';
+    else if (times.alwaysDown) riseEl.textContent = 'Non sorge';
+    else if (times.rise) riseEl.textContent = formatHour(times.rise);
+    else riseEl.textContent = 'Non sorge oggi';
+  }
+
+  if (setEl) {
+    if (times.alwaysUp) setEl.textContent = 'Non tramonta';
+    else if (times.alwaysDown) setEl.textContent = 'Sotto oriz.';
+    else if (times.set) setEl.textContent = formatHour(times.set);
+    else setEl.textContent = 'Non tramonta oggi';
+  }
+
+  if (badgeEl) {
+    if (!APP_STATE.moonSensitive) {
+      badgeEl.className = 'status-badge status-neutral';
+      badgeEl.textContent = 'Luce Lunare Ignorata (Pianeti/Luna)';
+    } else if (!pos.isAboveHorizon || illum.illuminationPct < 20) {
+      badgeEl.className = 'status-badge status-opt';
+      badgeEl.textContent = 'Cielo Buio / Ottimale';
+    } else if (illum.illuminationPct <= 60) {
+      badgeEl.className = 'status-badge status-mid';
+      badgeEl.textContent = 'Disturbo Moderato';
+    } else {
+      badgeEl.className = 'status-badge status-bad';
+      badgeEl.textContent = 'Disturbo Alto';
+    }
+  }
 }
 
 function updateCoordinatesReadout() {
@@ -593,13 +724,15 @@ function processSevenTimerPayload(data) {
     const slotDate = new Date(initDate.getTime() + item.timepoint * 3600 * 1000);
     const localHour = slotDate.getHours();
     const isNight = localHour >= 18 || localHour <= 6;
-    const quality = computeAstroScore(item);
+    const moon = computeLunarPenalty(slotDate, APP_STATE.lat, APP_STATE.lon);
+    const quality = computeAstroScore(item, moon);
 
     return {
       ...item,
       date: slotDate,
       localHour,
       isNight,
+      moon,
       quality,
       hoursFromNow: Math.round((slotDate.getTime() - now.getTime()) / (3600 * 1000))
     };
@@ -608,6 +741,17 @@ function processSevenTimerPayload(data) {
   const upcoming = enriched.filter((s) => s.hoursFromNow >= -3);
   APP_STATE.processedSlots = upcoming.length > 0 ? upcoming : enriched;
   renderFilteredView();
+}
+
+function recomputeSlotScores() {
+  APP_STATE.processedSlots = (APP_STATE.processedSlots || []).map((slot) => {
+    const moon = computeLunarPenalty(slot.date, APP_STATE.lat, APP_STATE.lon);
+    return {
+      ...slot,
+      moon,
+      quality: computeAstroScore(slot, moon)
+    };
+  });
 }
 
 /* ==========================================================================
@@ -837,6 +981,19 @@ function renderForecastCards(slots, bestTimepoint) {
             <span>⚡ Stabilità LI: <strong style="color: var(--text-primary);">${li.label}</strong></span>
             <span>🌡️ Temp: <strong>${tempStr}</strong> • 💧 UR: <strong>${rhStr}</strong></span>
           </div>
+
+          <div class="slot-moon-row">
+            <span>${
+              slot.moon?.isAboveHorizon
+                ? `🌙 Luna: <strong style="color: var(--text-primary);">${slot.moon.illuminationPct}%</strong> (alt. ${slot.moon.altitudeDeg}°)`
+                : '🌑 Luna sotto orizzonte'
+            }</span>
+            <span>${
+              APP_STATE.moonSensitive && slot.quality.moonPenalty > 0
+                ? `<strong style="color: var(--status-mid-text);">-${slot.quality.moonPenalty} pt</strong> luce lunare`
+                : 'Nessuna penalità'
+            }</span>
+          </div>
         </article>
       `;
     })
@@ -939,6 +1096,20 @@ function bindUIEvents() {
   nightCheckbox?.addEventListener('change', () => {
     APP_STATE.nightOnly = nightCheckbox.checked;
     renderFilteredView();
+  });
+
+  const moonSensitiveCheckbox = document.getElementById('toggle-moon-sensitive');
+  moonSensitiveCheckbox?.addEventListener('change', () => {
+    APP_STATE.moonSensitive = moonSensitiveCheckbox.checked;
+    saveMoonSensitive(APP_STATE.moonSensitive);
+    updateLunarCard();
+    recomputeSlotScores();
+    renderFilteredView();
+    showToast(
+      APP_STATE.moonSensitive
+        ? 'Modalità Deep-Sky: la luce lunare penalizza il punteggio.'
+        : 'Modalità Pianeti/Luna: luce lunare ignorata.'
+    );
   });
 
   const nightBtn = document.getElementById('btn-night-vision');
