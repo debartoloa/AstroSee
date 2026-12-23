@@ -4,11 +4,14 @@
 
 # 🔭 AstroSee — Seeing & Meteo Astronomico
 
-**Progressive Web App (PWA) Mobile-First per il monitoraggio del Seeing Astronomico, Trasparenza Atmosferica e Previsioni 7Timer! con AI Observing Advisor.**
+**Progressive Web App (PWA) Mobile-First per il monitoraggio del Seeing Astronomico, Trasparenza Atmosferica, Scala Bortle, Fasi Lunari offline e Previsioni 7Timer! con AI Observing Advisor.**
 
-[![PWA Ready](https://img.shields.io/badge/PWA-Offline%20Ready-38bdf8?style=for-the-badge&logo=pwa&logoColor=white)](#architettura-offline--pwa)
+🌐 **Live Web App (Cloudflare Workers):** [https://astrosee.debartoloa.workers.dev](https://astrosee.debartoloa.workers.dev)
+
+[![Version](https://img.shields.io/badge/Version-v1.1.1-38bdf8?style=for-the-badge)](CHANGELOG.md)
+[![PWA Ready](https://img.shields.io/badge/PWA-Store%20%26%20Offline%20Ready-34d399?style=for-the-badge&logo=pwa&logoColor=white)](#architettura-offline--pwa)
 [![7Timer Astro API](https://img.shields.io/badge/Engine-7Timer!%20Astro%20%2B%20GFS-818cf8?style=for-the-badge)](#integrazione-7timer--motore-dati)
-[![Leaflet Maps](https://img.shields.io/badge/Map-Leaflet.js%20%2B%20OSM-34d399?style=for-the-badge&logo=leaflet&logoColor=white)](#funzionalit%C3%A0-principali)
+[![Leaflet Maps](https://img.shields.io/badge/Map-Leaflet.js%20%2B%20OSM-fbbf24?style=for-the-badge&logo=leaflet&logoColor=white)](#funzionalit%C3%A0-principali)
 [![License: MIT](https://img.shields.io/badge/License-MIT-c084fc?style=for-the-badge)](#licenza)
 
 </div>
@@ -79,31 +82,35 @@ Nessun framework pesante o step di build richiesto: puro **HTML5**, **CSS3 Custo
 
 ```text
 AstroSee/
-├── index.html          # Entry point principale
-├── manifest.json       # Configurazione PWA (nome, icone, display standalone, colori)
-├── sw.js               # Service Worker per caching offline e aggiornamenti
-├── server.js           # Server HTTP Node.js opzionale con proxy CORS nativo per 7Timer!
+├── index.html                   # Entry point principale (meta iOS Standalone & Base64 icon)
+├── manifest.json                # Web App Manifest store-ready (PWABuilder / Android TWA)
+├── sw.js                        # Service Worker Network-First + fallback cache offline
+├── server.js                    # Server HTTP Node.js opzionale con proxy CORS nativo per 7Timer!
+├── icon-192.png                 # Icona PNG opaca 192x192 (any + maskable)
+├── icon-512.png                 # Icona PNG opaca 512x512 (any + maskable)
+├── .well-known/
+│   └── assetlinks.json          # Digital Asset Links per Android TWA (Google Play Store)
 ├── css/
-│   └── style.css       # Stili principali (variabili CSS, layout responsive, tema)
+│   └── style.css                # Design System Deep Space Glassmorphism + Red Night-Vision Mode
 ├── js/
-│   ├── app.js          # Logica principale e inizializzazione UI
-│   ├── api.js          # Chiamate fetch / gestione dati esterni (7Timer!, Open-Meteo, Nominatim)
-│   ├── moon.js         # Motore effemeridi lunari offline (fasi, sorgere/tramonto, penalità buio)
-│   └── storage.js      # Gestione LocalStorage (cache offline, posizione, tema, flag luna)
+│   ├── app.js                   # Logica principale, mappa Leaflet, AI Advisor e controllo UI
+│   ├── api.js                   # Chiamate fetch / gestione dati esterni (7Timer!, Open-Meteo, Nominatim)
+│   ├── moon.js                  # Motore effemeridi lunari offline (fasi, sorgere/tramonto, penalità buio)
+│   └── storage.js               # Gestione LocalStorage (cache offline, posizione, tema, flag luna)
 ├── assets/
 │   ├── icons/
 │   │   ├── apple-touch-icon.png # Icona iOS 180x180 opaca
 │   │   └── icon.svg             # Icona vettoriale PWA
-│   └── img/                     # Immagini, video spot e screenshot PWA
+│   └── img/                     # Screenshot store (narrow/wide), immagini e video spot UAI
 ├── tests/
 │   ├── README.md                # Istruzioni test CLI
 │   ├── run_all.sh               # Runner automatico test PWA e sintassi
-│   └── verify_pwa.mjs           # Suite di test Node.js
+│   └── verify_pwa.mjs           # Suite di test Node.js (integrità PWA & effemeridi)
 ├── docs/
 │   ├── architecture.md          # Documentazione tecnica dell'architettura
 │   └── promo_uai.html           # Generatore video promozionale UAI
-├── start.bat                    # Avvio rapido Windows
-├── start.sh                     # Avvio rapido Linux/macOS
+├── start.bat                    # Avvio rapido Windows (con apertura browser opzionale)
+├── start.sh                     # Avvio rapido Linux/macOS (con apertura browser opzionale)
 ├── README.md
 ├── CHANGELOG.md
 └── .gitignore
@@ -113,33 +120,41 @@ AstroSee/
 
 ## ⚡ Installazione e Avvio Rapido
 
-### Opzione 1: Avvio con Server Node.js + Proxy 7Timer! (Consigliato in locale)
-Se hai [Node.js](https://nodejs.org/) installato, puoi avviare il server integrato (zero dipendenze `npm` richieste):
+### Opzione 1: Avvio Rapido con Launcher Cross-Platform + Proxy 7Timer! (Consigliato in locale)
+Se hai [Node.js](https://nodejs.org/) installato (zero dipendenze `npm` richieste):
 
 ```bash
 git clone https://github.com/debartoloa/AstroSee.git
 cd AstroSee
-node server.js
 ```
-Apri il browser su **`http://localhost:8080`**.
 
-### Opzione 2: Qualsiasi Server Statico o GitHub Pages
-Puoi servire la cartella con qualsiasi web server statico (Python, VS Code Live Server, `npx serve`) oppure pubblicarla direttamente su **GitHub Pages**:
+* **Windows:** esegui `start.bat` (oppure `node server.js`)
+* **Linux / macOS:** esegui `./start.sh` (oppure `node server.js`)
+
+Gli script avviano il server locale su **`http://localhost:8080`** e chiedono se aprire automaticamente il browser predefinito.
+
+### Opzione 2: Server Statico, GitHub Pages o Cloudflare Workers
+Puoi servire la cartella con qualsiasi web server statico (`python -m http.server 8080`, `npx serve .`), oppure pubblicarla su **GitHub Pages** / **Cloudflare Workers** (come su [astrosee.debartoloa.workers.dev](https://astrosee.debartoloa.workers.dev)).
+
+---
+
+## 🧪 Test CLI Automatici
+
+La cartella `tests/` verifica integrità PWA, dimensioni di icone e screenshot, validità di `manifest.json` / `.well-known/assetlinks.json`, meta tag iOS Standalone, sintassi JS e calcoli astronomici lunari offline:
 
 ```bash
-# Con Python 3
-python -m http.server 8080
+# Linux / macOS / Git Bash
+./tests/run_all.sh
 
-# Oppure con npx
-npx serve .
+# Oppure direttamente con Node.js (Windows PowerShell / CMD)
+node tests/verify_pwa.mjs
 ```
 
 ---
 
-## 📲 Installazione come App (PWA) su Smartphone
-1. Apri l'URL dell'app (su GitHub Pages o rete locale) da **Chrome** (Android) o **Safari** (iOS).
-2. Tocca il menu del browser e seleziona **"Aggiungi alla schermata Home"** / **"Installa applicazione"**.
-3. L'app si aprirà a tutto schermo (`standalone`) e manterrà in cache l'ultima previsione scaricata anche quando ti sposterai in zone prive di segnale dati.
+## 📲 Installazione PWA & Pubblicazione Store (iOS / Android TWA)
+1. **Smartphone (iOS Safari / Android Chrome):** apri [https://astrosee.debartoloa.workers.dev](https://astrosee.debartoloa.workers.dev) e seleziona **"Aggiungi alla schermata Home"** / **"Installa app"**. Su iOS la PWA è ottimizzata per la modalità `standalone` (status bar nera, supporto Notch/Dynamic Island con `viewport-fit=cover`, icona `180×180` inline Base64 e prevenzione auto-zoom sugli input).
+2. **Android App Bundle (PWABuilder / Google Play Store):** il manifest, le icone `192×192` / `512×512` opache (`any` e `maskable`), gli screenshot `narrow`/`wide` e `.well-known/assetlinks.json` sono predisposti per la validazione su PWABuilder senza avvisi.
 
 ---
 
