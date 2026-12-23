@@ -92,10 +92,18 @@ AstroSee/
 │   └── storage.js      # Gestione LocalStorage (cache offline, posizione, tema, flag luna)
 ├── assets/
 │   ├── icons/
-│   │   └── icon.svg    # Icona vettoriale PWA
-│   └── img/            # Immagini e risorse grafiche
+│   │   ├── apple-touch-icon.png # Icona iOS 180x180 opaca
+│   │   └── icon.svg             # Icona vettoriale PWA
+│   └── img/                     # Immagini, video spot e screenshot PWA
+├── tests/
+│   ├── README.md                # Istruzioni test CLI
+│   ├── run_all.sh               # Runner automatico test PWA e sintassi
+│   └── verify_pwa.mjs           # Suite di test Node.js
 ├── docs/
-│   └── architecture.md # Documentazione tecnica dell'architettura
+│   ├── architecture.md          # Documentazione tecnica dell'architettura
+│   └── promo_uai.html           # Generatore video promozionale UAI
+├── start.bat                    # Avvio rapido Windows
+├── start.sh                     # Avvio rapido Linux/macOS
 ├── README.md
 ├── CHANGELOG.md
 └── .gitignore

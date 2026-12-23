@@ -4,6 +4,18 @@ Tutte le modifiche rilevanti a **AstroSee** sono documentate in questo file seco
 
 ---
 
+## [1.1.1] - 2026-12-23
+
+### Added
+- **Badge Versione Visibile (`APP_VERSION`):** Esposta la versione `v1.1.1` nell'header dell'app, sincronizzata con `sw.js` (`astrosee-v1.1.1`) e query string cache-busting su CSS/JS.
+- **Icona Apple Touch Inline Base64 (`180×180`):** Generata `assets/icons/apple-touch-icon.png` opaca e incorporata inline come `data:image/png;base64,...` in `index.html` per evitare blocchi TLS locali su iOS.
+- **Suite Test CLI (`tests/`):** Aggiunti `tests/run_all.sh`, `tests/verify_pwa.mjs` e `tests/README.md` per la verifica automatica di integrità PWA, dimensioni icone/screenshot, sintassi e calcoli lunari.
+- **Script di Avvio Cross-Platform:** Aggiunti `start.bat` (Windows) e `start.sh` (Linux/macOS) con prompt di apertura browser.
+
+### Fixed
+- **iOS Standalone & Safe Area:** Sostituito `black-translucent` con `content="black"`, aggiunto `viewport-fit=cover`, meta tag anti-cache HTML, `padding-top: env(safe-area-inset-top)` sull'header sticky, rimosso `100dvh` dal `body` e impostato `font-size: 16px` sull'input di ricerca per prevenire l'auto-zoom su iOS Safari.
+- **Graceful Degradation `isSecureContext`:** Controllo preventivo `window.isSecureContext` prima della registrazione Service Worker e acquisizione GPS.
+
 ## [1.1.0] - 2026-12-23
 
 ### Added

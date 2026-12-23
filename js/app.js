@@ -331,6 +331,8 @@ function buildAIObservingAdvisor(slots, locationName) {
    3. APPLICATION STATE & INITIALIZATION
    ========================================================================== */
 
+const APP_VERSION = 'v1.1.1';
+
 const APP_STATE = {
   lat: 45.8665,
   lon: 11.5268,
@@ -349,6 +351,9 @@ const APP_STATE = {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
+  const verBadge = document.getElementById('app-version-badge');
+  if (verBadge) verBadge.textContent = APP_VERSION;
+
   initServiceWorker();
   restoreSavedPreferences();
   initLeafletMap();
@@ -360,10 +365,12 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function initServiceWorker() {
-  if ('serviceWorker' in navigator) {
+  if (window.isSecureContext && 'serviceWorker' in navigator) {
     navigator.serviceWorker
       .register('./sw.js')
       .catch((err) => console.warn('Service Worker non registrato:', err));
+  } else if (!window.isSecureContext) {
+    console.warn('Contesto non sicuro (non HTTPS): Service Worker e GPS automatico limitati. Uso fallback localStorage.');
   }
   window.addEventListener('online', updateConnectionBadge);
   window.addEventListener('offline', updateConnectionBadge);
@@ -631,6 +638,10 @@ async function handleCitySearch(query) {
 }
 
 function acquireBrowserGPS() {
+  if (!window.isSecureContext) {
+    showToast('GPS richiede HTTPS o localhost. Seleziona la posizione su mappa o cerca città.');
+    return;
+  }
   if (!('geolocation' in navigator)) {
     showToast('Geolocalizzazione GPS non supportata da questo browser.');
     return;

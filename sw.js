@@ -5,20 +5,21 @@
  * ============================================================================
  */
 
-const STATIC_CACHE_NAME = 'astrosee-static-v8';
+const STATIC_CACHE_NAME = 'astrosee-v1.1.1';
 const DATA_CACHE_NAME = 'astrosee-data-v1';
 
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',
-  '/css/style.css?v=8',
-  '/js/app.js',
+  '/css/style.css?v=1.1.1',
+  '/js/app.js?v=1.1.1',
   '/js/api.js',
   '/js/storage.js',
   '/js/moon.js',
   '/manifest.json',
   '/icon-192.png',
   '/icon-512.png',
+  '/assets/icons/apple-touch-icon.png',
   '/assets/icons/icon.svg',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
