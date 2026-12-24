@@ -6,7 +6,8 @@ cd "$ROOT_DIR"
 
 mkdir -p tests/output
 
-echo "=== AstroSee PWA & Module Verification ==="
+echo "=== AstroSee PWA & Module Verification (v1.1.2) ==="
+node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8')); console.log('[json] manifest.json OK');"
 for f in js/app.js js/api.js js/storage.js js/moon.js sw.js server.js; do
   echo "[syntax] Checking $f..."
   node --check "$f"

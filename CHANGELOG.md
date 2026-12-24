@@ -4,6 +4,16 @@ Tutte le modifiche rilevanti a **AstroSee** sono documentate in questo file seco
 
 ---
 
+## [1.1.2] - 2026-12-24
+
+### Added
+- **Pulsante In-App "Installa App":** Nuovo pulsante nell'header (`#btn-install-app`) con gestione completa di `beforeinstallprompt`, `appinstalled`, nascondimento automatico in modalità `standalone` e istruzioni fallback contestuali per iOS Safari e altri browser.
+- **Meta Tag Installabilità:** Aggiunto `<meta name="mobile-web-app-capable" content="yes" />` in `index.html`.
+
+### Changed
+- **Registrazione Service Worker:** Esplicitato `{ scope: './' }` in `navigator.serviceWorker.register('./sw.js', { scope: './' })` con logging diagnostico `console.warn('SW registration failed:', err)`.
+- **Allineamento Versione (`v1.1.2`):** Aggiornata `APP_VERSION`, badge UI, query string `?v=1.1.2` su CSS/JS, `STATIC_CACHE_NAME` in `sw.js` (`astrosee-v1.1.2`), `tests/verify_pwa.mjs` e `tests/run_all.sh`.
+
 ## [1.1.1] - 2026-12-23
 
 ### Added

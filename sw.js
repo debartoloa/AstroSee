@@ -5,14 +5,14 @@
  * ============================================================================
  */
 
-const STATIC_CACHE_NAME = 'astrosee-v1.1.1';
+const STATIC_CACHE_NAME = 'astrosee-v1.1.2';
 const DATA_CACHE_NAME = 'astrosee-data-v1';
 
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',
-  '/css/style.css?v=1.1.1',
-  '/js/app.js?v=1.1.1',
+  '/css/style.css?v=1.1.2',
+  '/js/app.js?v=1.1.2',
   '/js/api.js',
   '/js/storage.js',
   '/js/moon.js',

@@ -8,7 +8,7 @@
 
 🌐 **Live Web App (Cloudflare Workers):** [https://astrosee.debartoloa.workers.dev](https://astrosee.debartoloa.workers.dev)
 
-[![Version](https://img.shields.io/badge/Version-v1.1.1-38bdf8?style=for-the-badge)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-v1.1.2-38bdf8?style=for-the-badge)](CHANGELOG.md)
 [![PWA Ready](https://img.shields.io/badge/PWA-Store%20%26%20Offline%20Ready-34d399?style=for-the-badge&logo=pwa&logoColor=white)](#architettura-offline--pwa)
 [![7Timer Astro API](https://img.shields.io/badge/Engine-7Timer!%20Astro%20%2B%20GFS-818cf8?style=for-the-badge)](#integrazione-7timer--motore-dati)
 [![Leaflet Maps](https://img.shields.io/badge/Map-Leaflet.js%20%2B%20OSM-fbbf24?style=for-the-badge&logo=leaflet&logoColor=white)](#funzionalit%C3%A0-principali)
@@ -153,8 +153,9 @@ node tests/verify_pwa.mjs
 ---
 
 ## 📲 Installazione PWA & Pubblicazione Store (iOS / Android TWA)
-1. **Smartphone (iOS Safari / Android Chrome):** apri [https://astrosee.debartoloa.workers.dev](https://astrosee.debartoloa.workers.dev) e seleziona **"Aggiungi alla schermata Home"** / **"Installa app"**. Su iOS la PWA è ottimizzata per la modalità `standalone` (status bar nera, supporto Notch/Dynamic Island con `viewport-fit=cover`, icona `180×180` inline Base64 e prevenzione auto-zoom sugli input).
-2. **Android App Bundle (PWABuilder / Google Play Store):** il manifest, le icone `192×192` / `512×512` opache (`any` e `maskable`), gli screenshot `narrow`/`wide` e `.well-known/assetlinks.json` sono predisposti per la validazione su PWABuilder senza avvisi.
+1. **Pulsante In-App "Installa App" (Chrome / Edge / Android / iOS):** nell'header dell'app è presente il pulsante **"Installa App"** con gestione nativa di `beforeinstallprompt` / `appinstalled`, nascondimento automatico in modalità `standalone` e guida contestuale per Safari iOS (*Condividi → Aggiungi alla schermata Home*) e altri browser.
+2. **Smartphone (iOS Safari / Android Chrome):** apri [https://astrosee.debartoloa.workers.dev](https://astrosee.debartoloa.workers.dev) e installa l'app sulla schermata Home. Su iOS la PWA è ottimizzata per la modalità `standalone` (status bar nera, `mobile-web-app-capable`, supporto Notch/Dynamic Island con `viewport-fit=cover`, icona `180×180` inline Base64 e prevenzione auto-zoom sugli input).
+3. **Android App Bundle (PWABuilder / Google Play Store):** il manifest, le icone `192×192` / `512×512` opache (`any` e `maskable`), gli screenshot `narrow`/`wide` e `.well-known/assetlinks.json` sono predisposti per la validazione su PWABuilder senza avvisi.
 
 ---
 

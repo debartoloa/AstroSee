@@ -34,6 +34,10 @@ function readPngDimensions(relPath) {
 const html = readUtf8('index.html');
 assert.ok(html.includes('viewport-fit=cover'), 'Manca viewport-fit=cover in index.html');
 assert.ok(
+  html.includes('<meta name="mobile-web-app-capable" content="yes" />'),
+  'Manca mobile-web-app-capable in index.html'
+);
+assert.ok(
   html.includes('<meta name="apple-mobile-web-app-status-bar-style" content="black" />'),
   'apple-mobile-web-app-status-bar-style deve essere "black"'
 );
@@ -44,6 +48,7 @@ assert.ok(
 );
 assert.ok(html.includes('http-equiv="Cache-Control"'), 'Mancano meta tag anti-cache in index.html');
 assert.ok(html.includes('id="app-version-badge"'), 'Manca il badge versione visibile in UI');
+assert.ok(html.includes('id="btn-install-app"'), 'Manca il pulsante in-app Installa App');
 assert.ok(html.includes('css/style.css?v='), 'Manca ?v= su style.css');
 assert.ok(html.includes('js/app.js?v='), 'Manca ?v= su app.js');
 
@@ -76,11 +81,21 @@ assert.deepEqual(readPngDimensions('assets/icons/apple-touch-icon.png'), { width
 assert.deepEqual(readPngDimensions('assets/img/screenshot-mobile.png'), { width: 1080, height: 1920 });
 assert.deepEqual(readPngDimensions('assets/img/screenshot-desktop.png'), { width: 1280, height: 720 });
 
-// 4. Digital Asset Links & Service Worker
+// 4. Digital Asset Links, Service Worker & Version Sync
 JSON.parse(readUtf8('.well-known/assetlinks.json'));
 const sw = readUtf8('sw.js');
+const appJs = readUtf8('js/app.js');
+const verMatch = appJs.match(/const APP_VERSION = '([^']+)'/);
+assert.ok(verMatch, 'Costante APP_VERSION mancante in js/app.js');
+const appVersion = verMatch[1];
+assert.ok(sw.includes(`astrosee-${appVersion}`), `sw.js CACHE_NAME non allineato a ${appVersion}`);
+assert.ok(html.includes(`style.css?v=${appVersion.replace(/^v/, '')}`), 'Versione style.css non allineata');
+assert.ok(html.includes(`app.js?v=${appVersion.replace(/^v/, '')}`), 'Versione app.js non allineata');
 assert.ok(sw.includes("request.method !== 'GET'"), 'sw.js deve filtrare le richieste non-GET');
 assert.ok(sw.includes('/icon-192.png') && sw.includes('/icon-512.png'), 'sw.js deve fare precache delle PNG');
+assert.ok(appJs.includes("register('./sw.js', { scope: './' })"), 'Registrazione SW deve usare scope "./"');
+assert.ok(appJs.includes("console.warn('SW registration failed:'"), 'Registrazione SW deve loggare errori');
+assert.ok(appJs.includes('beforeinstallprompt') && appJs.includes('appinstalled'), 'Gestione installabilità in-app mancante');
 
 // 5. Offline Lunar Ephemeris calculations
 const testDate = new Date('2026-12-23T20:30:00Z');

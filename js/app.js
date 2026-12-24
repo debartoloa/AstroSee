@@ -331,7 +331,9 @@ function buildAIObservingAdvisor(slots, locationName) {
    3. APPLICATION STATE & INITIALIZATION
    ========================================================================== */
 
-const APP_VERSION = 'v1.1.1';
+const APP_VERSION = 'v1.1.2';
+
+let deferredInstallPrompt = null;
 
 const APP_STATE = {
   lat: 45.8665,
@@ -355,6 +357,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (verBadge) verBadge.textContent = APP_VERSION;
 
   initServiceWorker();
+  initInstallFlow();
   restoreSavedPreferences();
   initLeafletMap();
   bindUIEvents();
@@ -367,13 +370,67 @@ document.addEventListener('DOMContentLoaded', () => {
 function initServiceWorker() {
   if (window.isSecureContext && 'serviceWorker' in navigator) {
     navigator.serviceWorker
-      .register('./sw.js')
-      .catch((err) => console.warn('Service Worker non registrato:', err));
+      .register('./sw.js', { scope: './' })
+      .catch((err) => console.warn('SW registration failed:', err));
   } else if (!window.isSecureContext) {
     console.warn('Contesto non sicuro (non HTTPS): Service Worker e GPS automatico limitati. Uso fallback localStorage.');
   }
   window.addEventListener('online', updateConnectionBadge);
   window.addEventListener('offline', updateConnectionBadge);
+}
+
+function isStandaloneMode() {
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true
+  );
+}
+
+function isIosDevice() {
+  return (
+    /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
+function initInstallFlow() {
+  const installBtn = document.getElementById('btn-install-app');
+  if (!installBtn) return;
+
+  if (isStandaloneMode()) {
+    installBtn.classList.add('hidden');
+    return;
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    installBtn.classList.remove('hidden');
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    installBtn.classList.add('hidden');
+    showToast('AstroSee installata con successo sul dispositivo!', 4000);
+  });
+
+  installBtn.addEventListener('click', async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (outcome === 'accepted') {
+        installBtn.classList.add('hidden');
+      }
+      return;
+    }
+
+    if (isIosDevice()) {
+      showToast('Apri in Safari, tocca Condividi → Aggiungi alla schermata Home.', 6000);
+    } else {
+      showToast('Apri il menu del browser (⋮) → Installa app (no incognito).', 6000);
+    }
+  });
 }
 
 function updateConnectionBadge() {
@@ -1168,7 +1225,7 @@ function escapeHtml(str) {
 }
 
 let toastTimeout = null;
-function showToast(message) {
+function showToast(message, durationMs = 3200) {
   const toast = document.getElementById('toast');
   if (!toast) return;
   toast.textContent = message;
@@ -1176,5 +1233,5 @@ function showToast(message) {
   clearTimeout(toastTimeout);
   toastTimeout = setTimeout(() => {
     toast.classList.remove('show');
-  }, 3200);
+  }, durationMs);
 }

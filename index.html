@@ -8,6 +8,7 @@
   <meta http-equiv="Expires" content="0" />
   <meta name="theme-color" content="#060814" />
   <meta name="description" content="AstroSee: Progressive Web App per il monitoraggio del Seeing Astronomico, Trasparenza Atmosferica e Previsioni 7Timer! con AI Observing Advisor." />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <title>AstroSee — Seeing &amp; Meteo Astronomico</title>
@@ -27,7 +28,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="css/style.css?v=1.1.1" />
+  <link rel="stylesheet" href="css/style.css?v=1.1.2" />
 </head>
 <body>
   <!-- Deep Space Nebula Backdrop -->
@@ -41,7 +42,7 @@
         <div>
           <div style="display: flex; align-items: center; gap: 0.45rem;">
             <h1 class="brand-title">AstroSee</h1>
-            <span id="app-version-badge" class="version-badge">v1.1.1</span>
+            <span id="app-version-badge" class="version-badge">v1.1.2</span>
           </div>
           <p class="brand-subtitle">7Timer! Astro Seeing &amp; AI Advisor</p>
         </div>
@@ -52,6 +53,15 @@
           <span class="connection-dot"></span>
           <span id="connection-label">Online</span>
         </div>
+
+        <button id="btn-install-app" class="icon-btn btn-install" type="button" title="Installa AstroSee come App sul dispositivo">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" x2="12" y1="15" y2="3"/>
+          </svg>
+          <span>Installa App</span>
+        </button>
 
         <button id="btn-night-vision" class="icon-btn" type="button" title="Attiva/Disattiva Modalità Luce Rossa per preservare la visione scotopica notturna">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -460,6 +470,6 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
   <!-- Main Modular Application Script (ES6 Module) -->
-  <script type="module" src="js/app.js?v=1.1.1"></script>
+  <script type="module" src="js/app.js?v=1.1.2"></script>
 </body>
 </html>
